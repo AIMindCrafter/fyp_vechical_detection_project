@@ -1,6 +1,17 @@
+
 # VehicleVision AI — Real-time Vehicle Detection & Traffic Analytics Dashboard
 
 VehicleVision AI is an intelligent deep learning-based traffic monitoring and analysis application developed as a Final Year Project (FYP). The system leverages **Ultralytics YOLOv8** for real-time vehicle detection/classification and a high-performance **FastAPI** backend to deliver a modern, interactive web-based dashboard with live telemetry and data distribution analytics.
+
+
+<img width="1920" height="1920" alt="train_batch1" src="https://github.com/user-attachments/assets/4d0faa70-426e-48cf-be9a-320a2764b520" />
+
+
+---
+
+<img width="640" height="480" alt="vehicle_detection_result" src="https://github.com/user-attachments/assets/94ee0a04-1aeb-45be-9062-0bf750cc7553" />
+
+
 
 ---
 
