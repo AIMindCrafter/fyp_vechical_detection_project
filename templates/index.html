@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Detection Dashboard — YOLOv8 & FastAPI</title>
+    <meta name="description" content="AI-powered Vehicle Detection and Traffic Analytics Dashboard. Final Year Project.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Top Header Navigation -->
+    <header class="dashboard-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="logo-emoji">🚗</span>
+                <div>
+                    <h1 class="header-title">VehicleVision AI</h1>
+                    <p class="header-subtitle">Intelligent Object Detection & Analytics System (FYP)</p>
+                </div>
+            </div>
+            <div class="system-status">
+                <div class="status-badge" id="modelStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Checking environment…</span>
+                </div>
+                <span class="model-badge" id="modelTarget">YOLOv8</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        
+        <!-- ── STATE 1: Landing Page (Inference Input & Parameters) ── -->
+        <section class="landing-card" id="landingState">
+            <div class="landing-hero">
+                <h2>Traffic Analysis Console</h2>
+                <p>Upload a roadway or traffic image to detect vehicles, calculate metrics, and display distribution charts.</p>
+            </div>
+
+            <!-- Upload Box (Inference Input) -->
+            <div class="upload-zone" id="uploadBox">
+                <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+                <div class="upload-zone__icon">📥</div>
+                <h3 class="upload-zone__title">Select or drag traffic frame</h3>
+                <p class="upload-zone__desc">Supports JPG, PNG, WebP, BMP (Max 20MB)</p>
+            </div>
+
+            <!-- File Selected Preview (Before execution) -->
+            <div class="preview-zone" id="previewSection" style="display: none;">
+                <div class="preview-header">
+                    <span>Selected File Preview</span>
+                    <button class="btn btn--secondary btn--sm" id="btnRemoveImage">Remove</button>
+                </div>
+                <div class="preview-image-wrap">
+                    <img id="previewImage" alt="Preview Source">
+                </div>
+            </div>
+
+            <!-- Parameter Configuration Panel -->
+            <div class="parameters-panel">
+                <h4 class="params-title">Model Hyperparameters</h4>
+                <div class="params-grid">
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Confidence Threshold</span>
+                            <span class="control-value" id="confidenceValue">0.25</span>
+                        </div>
+                        <input type="range" id="confidenceSlider" min="0.05" max="0.95" step="0.05" value="0.25" class="slider">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>IoU Threshold</span>
+                            <span class="control-value" id="iouValue">0.45</span>
+                        </div>
+                        <input type="range" id="iouSlider" min="0.10" max="0.90" step="0.05" value="0.45" class="slider">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="landing-actions">
+                <button class="btn btn--primary btn--lg" id="btnDetect" disabled>
+                    ⚡ Run Vehicle Detection
+                </button>
+            </div>
+
+            <!-- Supported Classes Info -->
+            <div class="supported-classes-box">
+                <span class="classes-label">Model Target Classes:</span>
+                <div class="class-tags-grid" id="classTagsGrid">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ── STATE 2: Loading State ── -->
+        <section class="loading-state" id="loadingSection" style="display: none;">
+            <div class="loading-card">
+                <div class="loading-spinner"></div>
+                <h3 class="loading-title">Processing Frame...</h3>
+                <p class="loading-desc">Executing YOLOv8 neural network inference</p>
+            </div>
+        </section>
+
+        <!-- ── STATE 3: Results Dashboard ── -->
+        <section class="results-dashboard" id="resultsSection" style="display: none;">
+            
+            <!-- Dashboard Controls & Actions -->
+            <div class="results-top-bar">
+                <button class="btn btn--secondary" id="btnNewDetection">
+                    ⬅️ New Analysis
+                </button>
+                <div class="results-actions-group">
+                    <button class="btn btn--primary" id="btnDownload">
+                        💾 Save Annotated Output
+                    </button>
+                    <button class="btn btn--ghost" id="btnClearHistory">
+                        🗑️ Reset Cache
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="kpi-row">
+                <div class="kpi-card">
+                    <span class="kpi-card__label">Objects Detected</span>
+                    <span class="kpi-card__value" id="kpiTotal">0</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-card__label">Latency</span>
+                    <span class="kpi-card__value" id="kpiLatency">0ms</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-card__label">Avg Confidence</span>
+                    <span class="kpi-card__value" id="kpiAvgConfidence">0%</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-card__label">Dominant Class</span>
+                    <span class="kpi-card__value" id="kpiDominant">—</span>
+                </div>
+            </div>
+
+            <!-- Image Comparison Grid -->
+            <div class="visuals-grid">
+                <div class="visual-card">
+                    <div class="visual-card__header">Source Frame</div>
+                    <div class="visual-card__body">
+                        <img id="originalResult" alt="Original">
+                    </div>
+                </div>
+                <div class="visual-card">
+                    <div class="visual-card__header visual-card__header--detected">YOLOv8 Output Detections</div>
+                    <div class="visual-card__body">
+                        <img id="detectedResult" alt="Detected">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Distribution and Object Registry Table -->
+            <div class="analytics-row">
+                <!-- Class distribution Chart -->
+                <div class="analytics-card chart-card">
+                    <div class="analytics-card__header">
+                        <h3>📊 Class Breakdown Distribution</h3>
+                    </div>
+                    <div class="analytics-card__body chart-container-wrap">
+                        <canvas id="classesChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Detection Table -->
+                <div class="analytics-card table-card">
+                    <div class="analytics-card__header">
+                        <h3>📋 Detected Objects Registry</h3>
+                    </div>
+                    <div class="analytics-card__body table-wrap">
+                        <table class="det-table" id="detTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Class Label</th>
+                                    <th>Confidence</th>
+                                    <th>Bounding Box [x1, y1, x2, y2]</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detTableBody">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>© 2026 VehicleVision AI Dashboard. Final Year Project.</p>
+    </footer>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/js/script.js"></script>
+</body>
+</html>

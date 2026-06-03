@@ -1,0 +1,33 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local datasets and models
+*.pt
+*.zip
+yolov8_training_results/
+
+# Temporary uploads and outputs
+uploads/*
+results/*
+!uploads/.gitkeep
+!results/.gitkeep
+
+# IDEs & System files
+.vscode/
+.idea/
+.ipynb_checkpoints/
+.DS_Store
+
+# Google Drive dataset downloads
+drive-download*
+
+# Images
+*.jpg
+*.png
+*.webp
+*.bmp
+!uploads/.gitkeep
+!results/.gitkeep
